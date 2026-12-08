@@ -1,71 +1,44 @@
- 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/auth";
+import { apiRequest } from "../lib/api";
+import "./Auth.css";
 
 function Register() {
   const navigate = useNavigate();
-
+  const { signIn } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
-    confirmPassword: "",
+    confirmPassword: ""
   });
-
-  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+  const handleChange = (event) => {
+    setFormData({ ...formData, [event.target.name]: event.target.value });
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setMessage("");
 
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match");
+      setMessage("Passwords do not match.");
       return;
     }
 
-    if (formData.password.length < 6) {
-      setError("Password must contain at least 6 characters");
-      return;
-    }
-
+    setLoading(true);
     try {
-      setLoading(true);
-
-      const response = await fetch(
-        "http://localhost:5000/api/auth/register",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            password: formData.password,
-            role: "manager",
-          }),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || "Registration failed");
-      }
-
-      alert("Registration successful!");
-      navigate("/login");
-
-    } catch (err) {
-      setError(err.message || "Something went wrong");
+      const data = await apiRequest("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify(formData)
+      });
+      signIn(data);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setMessage(error.message);
     } finally {
       setLoading(false);
     }
@@ -73,38 +46,27 @@ function Register() {
 
   return (
     <div className="auth-page">
-
-      <header className="auth-navbar">
+      <nav className="auth-navbar">
         <Link to="/" className="brand">
           <span className="brand-icon">P</span>
-          <span>
-            PULSEWORK<span className="gold"> AI</span>
-          </span>
+          Pulsework <span>AI</span>
         </Link>
-
-        <Link to="/" className="auth-back">
-          Back to Home
-        </Link>
-      </header>
+        <Link to="/" className="auth-back">Back to Home</Link>
+      </nav>
 
       <main className="auth-main">
         <div className="register-card">
-
           <div className="register-heading">
-            <span className="section-label">CREATE ACCOUNT</span>
-
-            <h1>Get started with Pulsework AI</h1>
-
-            <p>
-              Create your manager account to organise your team.
-            </p>
+            <span className="auth-label">GET STARTED</span>
+            <h1>Create your account</h1>
+            <p>Ask your workspace Admin to create your User account. Only the configured initial Admin can sign up here.</p>
           </div>
 
           <form onSubmit={handleSubmit}>
-
             <div className="register-field">
-              <label>Full Name</label>
+              <label htmlFor="register-name">Full Name</label>
               <input
+                id="register-name"
                 type="text"
                 name="name"
                 placeholder="Enter your full name"
@@ -113,69 +75,59 @@ function Register() {
                 required
               />
             </div>
-
             <div className="register-field">
-              <label>Email Address</label>
+              <label htmlFor="register-email">Email Address</label>
               <input
+                id="register-email"
                 type="email"
                 name="email"
                 placeholder="Enter your email"
                 value={formData.email}
                 onChange={handleChange}
                 required
+                autoComplete="email"
               />
             </div>
-
             <div className="register-field">
-              <label>Password</label>
+              <label htmlFor="register-password">Password</label>
               <input
+                id="register-password"
                 type="password"
                 name="password"
-                placeholder="Create a password"
+                placeholder="Minimum 8 characters"
                 value={formData.password}
                 onChange={handleChange}
+                minLength={8}
                 required
+                autoComplete="new-password"
               />
             </div>
-
             <div className="register-field">
-              <label>Confirm Password</label>
+              <label htmlFor="register-confirm-password">Confirm password</label>
               <input
+                id="register-confirm-password"
                 type="password"
                 name="confirmPassword"
-                placeholder="Confirm your password"
+                placeholder="Re-enter your password"
                 value={formData.confirmPassword}
                 onChange={handleChange}
+                minLength={8}
                 required
+                autoComplete="new-password"
               />
             </div>
-
-            {error && (
-              <p className="auth-error">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              className="register-submit"
-              disabled={loading}
-            >
+            {message && <p className="auth-message" role="alert">{message}</p>}
+            <button type="submit" className="register-submit" disabled={loading}>
               {loading ? "Creating Account..." : "Create Account"}
             </button>
-
           </form>
 
-          <div className="register-login">
-            Already have an account?
-            <Link to="/login"> Log in</Link>
-          </div>
-
+          <p className="register-login">
+            Already have an account? <Link to="/login">Login</Link>
+          </p>
         </div>
       </main>
-
-      <footer className="auth-footer">
-        © 2026 Pulsework AI. All rights reserved.
-      </footer>
-
+      <footer className="auth-footer">© 2026 Pulsework AI. All rights reserved.</footer>
     </div>
   );
 }

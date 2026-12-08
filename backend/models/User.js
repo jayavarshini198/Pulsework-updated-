@@ -33,6 +33,17 @@ const userSchema = new mongoose.Schema(
       default: ""
     },
 
+    profileImageStorage: {
+      type: String,
+      enum: ["cloudinary", "local"],
+      default: "cloudinary"
+    },
+
+    profileImageLocalFileName: {
+      type: String,
+      default: ""
+    },
+
     cloudinaryPublicId: {
       type: String,
       default: ""
@@ -47,6 +58,11 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true
+    },
+
+    tokenVersion: {
+      type: Number,
+      default: 0
     }
   },
   {

@@ -20,6 +20,11 @@ const taskSchema = new mongoose.Schema(
       required: true
     },
 
+    assignedUsers: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User"
+    }],
+
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -49,6 +54,23 @@ const taskSchema = new mongoose.Schema(
         default: ""
       },
       publicId: {
+        type: String,
+        default: ""
+      },
+      resourceType: {
+        type: String,
+        default: "image"
+      },
+      storage: {
+        type: String,
+        enum: ["cloudinary", "local"],
+        default: "cloudinary"
+      },
+      localFileName: {
+        type: String,
+        default: ""
+      },
+      originalName: {
         type: String,
         default: ""
       }

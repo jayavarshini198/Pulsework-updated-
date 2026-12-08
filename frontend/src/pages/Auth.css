@@ -1,0 +1,169 @@
+
+.auth-page {
+  min-height: 100vh;
+  background: #0b0b0b;
+  color: #f5f5f5;
+  display: flex;
+  flex-direction: column;
+  font-family: Arial, sans-serif;
+}
+
+.auth-navbar {
+  height: 85px;
+  padding: 0 8%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #252525;
+}
+
+.auth-navbar .brand {
+  color: #ffffff;
+  font-size: 23px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.auth-navbar .brand span {
+  color: #d4af37;
+}
+
+.auth-back {
+  color: #d4af37;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.auth-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 20px;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 42px;
+  background: #141414;
+  border: 1px solid #333;
+  border-radius: 10px;
+}
+
+.register-heading {
+  margin-bottom: 30px;
+}
+
+.auth-label {
+  color: #d4af37;
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+
+.register-heading h1 {
+  color: #ffffff;
+  font-size: 29px;
+  margin: 15px 0 10px;
+}
+
+.register-heading p {
+  color: #999;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.register-field {
+  margin-bottom: 22px;
+}
+
+.register-field label {
+  display: block;
+  color: #dddddd;
+  font-size: 13px;
+  margin-bottom: 9px;
+}
+
+.register-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  background: #0b0b0b;
+  border: 1px solid #383838;
+  border-radius: 5px;
+  color: #ffffff;
+  font-size: 14px;
+  outline: none;
+}
+
+.register-field input:focus {
+  border-color: #d4af37;
+}
+
+.register-field input::placeholder {
+  color: #777;
+}
+
+.register-submit {
+  width: 100%;
+  padding: 15px;
+  background: #d4af37;
+  color: #111111;
+  border: none;
+  border-radius: 5px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.register-submit:hover {
+  background: #edc94e;
+}
+
+.register-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.register-login {
+  color: #999;
+  font-size: 13px;
+  text-align: center;
+  margin-top: 25px;
+}
+
+.register-login a {
+  color: #d4af37;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-message {
+  color: #d4af37;
+  font-size: 13px;
+  margin: 0 0 15px;
+}
+
+.auth-footer {
+  padding: 22px;
+  text-align: center;
+  border-top: 1px solid #252525;
+  color: #777;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .auth-navbar {
+    padding: 0 5%;
+  }
+
+  .register-card {
+    padding: 28px 22px;
+  }
+
+  .register-heading h1 {
+    font-size: 25px;
+  }
+}
