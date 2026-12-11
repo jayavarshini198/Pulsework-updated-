@@ -22,7 +22,7 @@ test("login throttle keys are stable and scoped to the client address", () => {
   assert.notEqual(getIpAttemptKey("127.0.0.1"), getIpAttemptKey("127.0.0.2"));
 });
 
-test("third failed login atomically starts a ten-minute lockout", async (t) => {
+test("third failed login atomically starts a three-minute lockout", async (t) => {
   const originalFindOneAndUpdate = LoginAttempt.findOneAndUpdate;
   const now = new Date("2026-12-08T10:00:00.000Z");
   const lockedUntil = new Date(now.getTime() + LOCKOUT_MS);
@@ -57,10 +57,24 @@ test("expired login locks are not treated as active", async (t) => {
   assert.equal(await getActiveLock("hashed-attempt-key", new Date("2026-12-08T10:00:00.000Z")), null);
 });
 
+test("legacy ten-minute locks expire after the new three-minute duration", async (t) => {
+  const originalFindOne = LoginAttempt.findOne;
+  const lockStartedAt = new Date("2026-12-08T10:00:00.000Z");
+  LoginAttempt.findOne = () => ({
+    select: async () => ({
+      lockedUntil: new Date(lockStartedAt.getTime() + 10 * 60 * 1000),
+      lastAttemptAt: lockStartedAt
+    })
+  });
+  t.after(() => { LoginAttempt.findOne = originalFindOne; });
+
+  assert.equal(await getActiveLock("hashed-attempt-key", new Date(lockStartedAt.getTime() + LOCKOUT_MS + 1)), null);
+});
+
 test("getEarliestActiveLock returns latest active lock across keys and remaining seconds", async (t) => {
   const now = new Date("2026-12-08T10:00:00.000Z");
   const lockA = new Date(now.getTime() + 120_000);
-  const lockB = new Date(now.getTime() + 600_000);
+  const lockB = new Date(now.getTime() + LOCKOUT_MS);
   const originalFindOne = LoginAttempt.findOne;
   LoginAttempt.findOne = ({ key }) => ({
     select: async () => (key === "k1" ? { lockedUntil: lockA } : { lockedUntil: lockB })
@@ -69,7 +83,7 @@ test("getEarliestActiveLock returns latest active lock across keys and remaining
 
   const lock = await getEarliestActiveLock(["k1", "k2"], now);
   assert.equal(lock.getTime(), lockB.getTime());
-  assert.equal(getRemainingLockSeconds(lock, now), 600);
+  assert.equal(getRemainingLockSeconds(lock, now), LOCKOUT_MS / 1000);
 });
 
 test("clearLoginFailures deletes all non-empty keys", async (t) => {

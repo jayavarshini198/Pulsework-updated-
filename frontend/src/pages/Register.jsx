@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/auth";
@@ -7,17 +8,22 @@ import "./Auth.css";
 function Register() {
   const navigate = useNavigate();
   const { signIn } = useAuth();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: ""
   });
+
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleChange = (event) => {
-    setFormData({ ...formData, [event.target.name]: event.target.value });
+    setFormData({
+      ...formData,
+      [event.target.name]: event.target.value
+    });
   };
 
   const handleSubmit = async (event) => {
@@ -30,11 +36,13 @@ function Register() {
     }
 
     setLoading(true);
+
     try {
       const data = await apiRequest("/api/auth/register", {
         method: "POST",
         body: JSON.stringify(formData)
       });
+
       signIn(data);
       navigate("/dashboard", { replace: true });
     } catch (error) {
@@ -51,7 +59,10 @@ function Register() {
           <span className="brand-icon">P</span>
           Pulsework <span>AI</span>
         </Link>
-        <Link to="/" className="auth-back">Back to Home</Link>
+
+        <Link to="/" className="auth-back">
+          Back to Home
+        </Link>
       </nav>
 
       <main className="auth-main">
@@ -59,7 +70,7 @@ function Register() {
           <div className="register-heading">
             <span className="auth-label">GET STARTED</span>
             <h1>Create your account</h1>
-            <p>Ask your workspace Admin to create your User account. Only the configured initial Admin can sign up here.</p>
+            <p>Create your Manager account to get started.</p>
           </div>
 
           <form onSubmit={handleSubmit}>
@@ -75,6 +86,7 @@ function Register() {
                 required
               />
             </div>
+
             <div className="register-field">
               <label htmlFor="register-email">Email Address</label>
               <input
@@ -88,6 +100,7 @@ function Register() {
                 autoComplete="email"
               />
             </div>
+
             <div className="register-field">
               <label htmlFor="register-password">Password</label>
               <input
@@ -102,8 +115,11 @@ function Register() {
                 autoComplete="new-password"
               />
             </div>
+
             <div className="register-field">
-              <label htmlFor="register-confirm-password">Confirm password</label>
+              <label htmlFor="register-confirm-password">
+                Confirm password
+              </label>
               <input
                 id="register-confirm-password"
                 type="password"
@@ -116,8 +132,18 @@ function Register() {
                 autoComplete="new-password"
               />
             </div>
-            {message && <p className="auth-message" role="alert">{message}</p>}
-            <button type="submit" className="register-submit" disabled={loading}>
+
+            {message && (
+              <p className="auth-message" role="alert">
+                {message}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="register-submit"
+              disabled={loading}
+            >
               {loading ? "Creating Account..." : "Create Account"}
             </button>
           </form>
@@ -127,7 +153,10 @@ function Register() {
           </p>
         </div>
       </main>
-      <footer className="auth-footer">© 2026 Pulsework AI. All rights reserved.</footer>
+
+      <footer className="auth-footer">
+        © 2026 Pulsework AI. All rights reserved.
+      </footer>
     </div>
   );
 }

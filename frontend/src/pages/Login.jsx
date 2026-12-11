@@ -83,13 +83,13 @@ function Login() {
 
           <form onSubmit={handleSubmit}>
             <div className="register-field">
-              <label htmlFor="login-email">Email or Username</label>
+              <label htmlFor="login-email">Email address</label>
               <input
                 id="login-email"
                 type="text"
                 inputMode="email"
                 name="email"
-                placeholder="Enter your email or username"
+                placeholder="Enter your email address"
                 value={formData.email}
                 onChange={handleChange}
                 required

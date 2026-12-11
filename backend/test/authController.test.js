@@ -3,6 +3,7 @@ const test = require("node:test");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
 const LoginAttempt = require("../models/LoginAttempt");
+const { LOCKOUT_MS } = require("../services/loginAttemptService");
 const { login } = require("../controllers/authController");
 
 function createMockResponse() {
@@ -42,7 +43,7 @@ function setupInMemoryAttemptStore(t) {
       return existing;
     }
     const failedAttempts = (existing?.failedAttempts || 0) + 1;
-    const lockedUntil = failedAttempts >= 3 ? new Date(now.getTime() + 10 * 60 * 1000) : null;
+    const lockedUntil = failedAttempts >= 3 ? new Date(now.getTime() + LOCKOUT_MS) : null;
     const record = { key, failedAttempts, lastAttemptAt: now, lockedUntil };
     store.set(key, record);
     return record;
@@ -63,7 +64,7 @@ function setupInMemoryAttemptStore(t) {
   return store;
 }
 
-test("more than 3 invalid password attempts locks login for 10 minutes", async (t) => {
+test("three invalid password attempts lock login for three minutes", async (t) => {
   process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
   process.env.DISABLE_FILE_LOGGING = "true";
   setupInMemoryAttemptStore(t);
@@ -91,11 +92,16 @@ test("more than 3 invalid password attempts locks login for 10 minutes", async (
       ip: "10.0.0.5",
       body: { email: "alice@example.test", password: "WrongPassword" }
     }, res);
-    assert.equal(res.statusCode, 401);
+    assert.equal(res.statusCode, attempt === 3 ? 429 : 401);
     assert.equal(res.body.success, false);
+    if (attempt === 3) {
+      assert.equal(res.body.code, "LOGIN_LOCKED");
+      assert.ok(Number(res.body.retryAfterSeconds) <= LOCKOUT_MS / 1000 + 1);
+      assert.ok(Number(res.body.retryAfterSeconds) > 0);
+    }
   }
 
-  // 4th attempt (> 3 times) even with correct password is locked for 10 minutes
+  // The active lock also blocks a correct password.
   const lockedRes = createMockResponse();
   await login({
     ip: "10.0.0.5",
@@ -104,11 +110,12 @@ test("more than 3 invalid password attempts locks login for 10 minutes", async (
 
   assert.equal(lockedRes.statusCode, 429);
   assert.equal(lockedRes.body.code, "LOGIN_LOCKED");
-  assert.match(lockedRes.body.message, /try logging in after 10 minutes/i);
-  assert.ok(Number(lockedRes.headers["Retry-After"]) > 500);
+  assert.match(lockedRes.body.message, /try logging in after 3 minutes/i);
+  assert.ok(Number(lockedRes.headers["Retry-After"]) <= LOCKOUT_MS / 1000);
+  assert.ok(Number(lockedRes.headers["Retry-After"]) > 0);
 });
 
-test("more than 3 invalid username attempts from same IP locks login for 10 minutes", async (t) => {
+test("three invalid email attempts from same IP lock login for three minutes", async (t) => {
   process.env.JWT_SECRET = process.env.JWT_SECRET || "test-secret";
   process.env.DISABLE_FILE_LOGGING = "true";
   setupInMemoryAttemptStore(t);
@@ -117,14 +124,18 @@ test("more than 3 invalid username attempts from same IP locks login for 10 minu
   User.findOne = async () => null;
   t.after(() => { User.findOne = origUserFindOne; });
 
-  const invalidUsernames = ["unknown1", "wrong2@test.com", "nobody3@test.com"];
-  for (const username of invalidUsernames) {
+  const invalidEmails = ["unknown1@test.com", "wrong2@test.com", "nobody3@test.com"];
+  for (const email of invalidEmails) {
     const res = createMockResponse();
     await login({
       ip: "10.0.0.9",
-      body: { email: username, password: "SomePassword" }
+      body: { email, password: "SomePassword" }
     }, res);
-    assert.equal(res.statusCode, 401);
+    assert.equal(res.statusCode, email === invalidEmails[2] ? 429 : 401);
+    if (email === invalidEmails[2]) {
+      assert.equal(res.body.code, "LOGIN_LOCKED");
+      assert.ok(Number(res.headers["Retry-After"]) <= LOCKOUT_MS / 1000 + 1);
+    }
   }
 
   const fourthRes = createMockResponse();
@@ -134,7 +145,7 @@ test("more than 3 invalid username attempts from same IP locks login for 10 minu
   }, fourthRes);
 
   assert.equal(fourthRes.statusCode, 429);
-  assert.match(fourthRes.body.message, /try logging in after 10 minutes/i);
+  assert.match(fourthRes.body.message, /try logging in after 3 minutes/i);
 });
 
 test("successful login clears prior failed attempts", async (t) => {
