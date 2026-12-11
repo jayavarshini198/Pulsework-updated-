@@ -82,19 +82,12 @@ exports.register = async (req, res) => {
     }
 
     const initialAdminEmail = normalizeEmail(process.env.ADMIN_EMAIL);
-    const hasActiveAdmin = await User.exists({
+    const admin = await User.findOne({
       role: "manager",
       isActive: true
-    });
+    }).sort({ createdAt: 1 });
 
-    if (hasActiveAdmin) {
-      return res.status(403).json({
-        success: false,
-        message: "Public sign-up is disabled. Ask an Admin to create your account."
-      });
-    }
-
-    if (!initialAdminEmail || email !== initialAdminEmail) {
+    if (!admin && (!initialAdminEmail || email !== initialAdminEmail)) {
       return res.status(403).json({
         success: false,
         message: "Only the configured initial Admin can create the first account."
@@ -105,7 +98,8 @@ exports.register = async (req, res) => {
       name: name.trim(),
       email,
       password: await bcrypt.hash(password, 12),
-      role: "manager"
+      role: admin ? "employee" : "manager",
+      managerId: admin ? admin._id : null
     });
 
     return res.status(201).json({
@@ -151,7 +145,7 @@ exports.login = async (req, res) => {
         success: false,
         code: "LOGIN_LOCKED",
         retryAfterSeconds,
-        message: "Too many invalid login attempts. Try logging in after 10 minutes."
+        message: "Too many invalid login attempts. Try logging in after 3 minutes."
       });
     }
 
@@ -178,15 +172,19 @@ exports.login = async (req, res) => {
       });
 
       if (locked) {
-        return res.status(401).json({
+        const retryAfterSeconds = getRemainingLockSeconds(lockDate, now);
+        res.set("Retry-After", String(retryAfterSeconds));
+        return res.status(429).json({
           success: false,
-          message: "Invalid username or password. Too many failed attempts — try logging in after 10 minutes."
+          code: "LOGIN_LOCKED",
+          retryAfterSeconds,
+          message: "Too many invalid login attempts. Try logging in after 3 minutes."
         });
       }
 
       return res.status(401).json({
         success: false,
-        message: "Invalid username or password."
+        message: "Invalid email or password."
       });
     }
 
