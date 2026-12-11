@@ -1,4 +1,3 @@
- 
 const express = require("express");
 const http = require("http");
 const mongoose = require("mongoose");
@@ -12,6 +11,7 @@ dotenv.config();
 
 const app = express();
 const allowedOrigins = [
+  "https://pulsework-frontend-ie7w.onrender.com",
   "http://localhost:5173",
   "http://localhost:5174",
   "http://127.0.0.1:5173",
@@ -29,21 +29,21 @@ app.use(cors({
   origin: allowedOrigins,
   credentials: true
 }));
-
 app.use(express.json());
 app.use(requestLogger);
 app.set("io", io);
 
 io.use(authenticateSocket);
 io.on("connection", (socket) => {
-  socket.join(`user:${socket.data.user.id}`);
-  logger.info("socket.connected", { userId: socket.data.user.id, role: socket.data.user.role });
+  const { id, role } = socket.data.user;
+  socket.join(`user:${id}`);
+  logger.info("socket.connected", { userId: id, role });
+
   socket.on("disconnect", (reason) => {
-    logger.info("socket.disconnected", { userId: socket.data.user.id, reason });
+    logger.info("socket.disconnected", { userId: id, reason });
   });
 });
 
-// Home route
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -51,14 +51,12 @@ app.get("/", (req, res) => {
   });
 });
 
-// Authentication routes
 app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/employees", require("./routes/employeeRoutes"));
 app.use("/api/tasks", require("./routes/taskRoutes"));
 app.use("/api/ai", require("./routes/aiRoutes"));
 app.use("/api/announcements", require("./routes/announcementRoutes"));
 
-// Start server
 const PORT = process.env.PORT || 5000;
 
 if (require.main === module) {
