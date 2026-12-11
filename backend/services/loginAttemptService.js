@@ -2,7 +2,7 @@ const { createHash } = require("crypto");
 const LoginAttempt = require("../models/LoginAttempt");
 
 const MAX_FAILED_ATTEMPTS = 3;
-const LOCKOUT_MS = 10 * 60 * 1000;
+const LOCKOUT_MS = 3 * 60 * 1000;
 const FAILURE_WINDOW_MS = LOCKOUT_MS;
 const RECORD_RETENTION_MS = 24 * 60 * 60 * 1000;
 const EMPTY_DATE = new Date(0);
@@ -25,9 +25,16 @@ function getRemainingLockSeconds(lockedUntil, now = new Date()) {
 }
 
 async function getActiveLock(key, now = new Date()) {
-  const attempt = await LoginAttempt.findOne({ key }).select("lockedUntil");
-  if (!attempt?.lockedUntil || attempt.lockedUntil <= now) return null;
-  return attempt.lockedUntil;
+  const attempt = await LoginAttempt.findOne({ key }).select("lockedUntil lastAttemptAt");
+  if (!attempt?.lockedUntil) return null;
+
+  const lockStartedAt = attempt.lastAttemptAt || attempt.lockedUntil;
+  const effectiveLockedUntil = new Date(Math.min(
+    attempt.lockedUntil.getTime(),
+    lockStartedAt.getTime() + LOCKOUT_MS
+  ));
+  if (effectiveLockedUntil <= now) return null;
+  return effectiveLockedUntil;
 }
 
 async function getEarliestActiveLock(keys, now = new Date()) {
@@ -41,7 +48,20 @@ async function getEarliestActiveLock(keys, now = new Date()) {
 
 async function recordLoginFailure(key, now = new Date()) {
   const isLocked = {
-    $gt: [{ $ifNull: ["$lockedUntil", EMPTY_DATE] }, now]
+    $gt: [
+      {
+        $min: [
+          { $ifNull: ["$lockedUntil", EMPTY_DATE] },
+          {
+            $add: [
+              { $ifNull: ["$lastAttemptAt", { $ifNull: ["$lockedUntil", EMPTY_DATE] }] },
+              LOCKOUT_MS
+            ]
+          }
+        ]
+      },
+      now
+    ]
   };
   const priorAttemptsInWindow = {
     $cond: [
